@@ -1,0 +1,92 @@
+version: "3.9"
+
+networks:
+  specya:
+    driver: bridge
+    name: specya
+
+services:
+  n8n:
+    build:
+      context: .
+      dockerfile: Dockerfile.n8n
+    container_name: n8n
+    restart: always
+    networks:
+      - specya
+    ports:
+      - "5679:5678"
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=n8n-db
+      - DB_POSTGRESDB_DATABASE=${POSTGRES_DB}
+      - DB_POSTGRESDB_USER=${POSTGRES_USER}
+      - DB_POSTGRESDB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_POSTGRESDB_PORT=5432
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - OLLAMA_HOST=host.docker.internal:11434
+      - N8N_HOST=n8n.aitomation.space
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://n8n.aitomation.space/
+      - N8N_EDITOR_BASE_URL=https://n8n.aitomation.space/
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+      - ./shared:/data/shared
+    depends_on:
+      n8n-db:
+        condition: service_healthy
+
+  n8n-db:
+    image: postgres:15-alpine
+    container_name: n8n-db
+    restart: always
+    networks:
+      - specya
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - ./n8n-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  qdrant:
+    image: qdrant/qdrant
+    container_name: qdrant
+    restart: always
+    networks:
+      - specya
+    ports:
+      - "6334:6333"
+    volumes:
+      - ./qdrant-data:/qdrant/storage
+
+  docling:
+    image: quay.io/docling-project/docling-serve-cpu
+    container_name: docling
+    restart: always
+    networks:
+      - specya
+    ports:
+      - "5001:5001"
+    environment:
+      - DOCLING_SERVE_ENABLE_UI=1
+    volumes:
+      - ./docling-data:/app/data
+      - ./shared:/shared
+
+  static:
+    image: nginx:alpine
+    container_name: static
+    restart: always
+    networks:
+      - specya
+    ports:
+      - "8080:80"
+    volumes:
+      - ./shared/static:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro

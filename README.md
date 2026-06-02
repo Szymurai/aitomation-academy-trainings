@@ -1,0 +1,1 @@
+# aitomation-academy-trainings
