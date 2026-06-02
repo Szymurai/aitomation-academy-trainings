@@ -25,10 +25,10 @@ services:
       - DB_POSTGRESDB_PORT=5432
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - OLLAMA_HOST=host.docker.internal:11434
-      - N8N_HOST=n8n.aitomation.space
-      - N8N_PROTOCOL=https
-      - WEBHOOK_URL=https://n8n.aitomation.space/
-      - N8N_EDITOR_BASE_URL=https://n8n.aitomation.space/
+      # - N8N_HOST=n8n.aitomation.space
+      # - N8N_PROTOCOL=https
+      # - WEBHOOK_URL=https://n8n.aitomation.space/
+      # - N8N_EDITOR_BASE_URL=https://n8n.aitomation.space/
     volumes:
       - ./n8n-data:/home/node/.n8n
       - ./shared:/data/shared
